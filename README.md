@@ -1,6 +1,6 @@
 # SYNAPSE · Local engineering checkpoints
 
-Keep small, durable notes scoped by project, with a source reference on each note. Export a project as portable JSON and import it into another local store without partial writes. This is a Python CLI, not yet an MCP server.
+Keep small, durable notes scoped by project, with a source reference on each note. Export a project as portable JSON and import it into another local store without partial writes. The Python CLI is dependency-free; a separate optional MCP adapter is described below.
 
 ## Quick start
 
@@ -24,5 +24,27 @@ Sources are assertions supplied by the caller, not verified links or signatures.
 
 Early developer version. Six end-to-end CLI tests cover independent-process
 round trips, project filtering, import rollback, malformed input and limits.
-Local verification used Linux and Python 3.12. No MCP transport or registry
+Local verification used Linux and Python 3.12. No remote MCP transport or registry
 release is included. Source is distributed under the [MIT license](LICENSE).
+
+## Optional local MCP snapshot adapter
+
+On Linux with Python 3.12, create a virtual environment, install
+`python -m pip install -r requirements-mcp.txt`, then configure your MCP client
+to launch this command over local stdio (substitute absolute paths):
+
+```sh
+/path/to/venv/bin/python /path/to/synapse_mcp.py --project demo --snapshot /path/to/demo.json
+```
+
+Use the export command above first. The adapter validates one approved bounded
+JSON snapshot at startup, refuses a mismatched project, and never reopens it.
+Restart to refresh. It opens only regular files and refuses a symlink at the
+final path component. Use an operator-controlled, stable directory; this is
+not an OS sandbox. There is no MCP network listener, client-supplied file path,
+write or shell tool. `snapshot_overview` returns a count and
+`list_checkpoint_ids` returns at most 128 sorted IDs. Neither exposes summaries,
+source strings, absolute paths, nor other projects. IDs are untrusted data and may
+identify work: approve them before connecting a host, which may forward outputs.
+SDK stdio interoperability is tested by `python -m unittest -v mcp_integration`;
+individual coding-agent hosts have not been tested.
